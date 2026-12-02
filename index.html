@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -47,6 +47,12 @@ header{background:var(--band);color:#f8fafc;padding:22px 0 26px}
 .search>svg{position:absolute;left:18px;top:18px;width:20px;height:20px;fill:none;stroke:#64748b;stroke-width:2;stroke-linecap:round}
 .search .clr{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;color:#64748b;border-radius:10px;display:none;font-size:18px}
 .search.has .clr{display:block}
+.ta{position:absolute;left:0;right:0;top:calc(100% + 6px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 36px rgba(15,23,42,.22);padding:6px;z-index:20;display:none;max-height:280px;overflow-y:auto}
+.ta.open{display:block}
+.ta button{width:100%;border:0;background:none;border-radius:10px;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;font-size:14px}
+.ta button:hover,.ta button[aria-selected=true]{background:var(--chip)}
+.ta .ta-main{font-weight:600;color:var(--ink)}
+.ta .ta-sub{font-size:12.5px;color:var(--mute);white-space:nowrap}
 section{margin-top:28px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;margin-bottom:12px;flex-wrap:wrap}
 .sh h2{font-size:21px}
@@ -146,8 +152,9 @@ footer{color:var(--mute);font-size:13px;padding:30px 0 40px}
     <div class="search" id="sbox">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg>
       <label for="q" style="position:absolute;left:-9999px">Search maintenance records</label>
-      <input id="q" type="search" autocomplete="off" placeholder="Search by service, part, shop, date or mileage">
+      <input id="q" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ta" placeholder="Search by service, part, shop, date or mileage">
       <button class="clr" id="clr" aria-label="Clear search">✕</button>
+      <div class="ta" id="ta" role="listbox" aria-label="Search suggestions"></div>
     </div>
   </div>
 </header>
@@ -204,7 +211,7 @@ const R = [
  {id:'r6',s:'Air filters',d:'2026-03-18',mi:49620,t:'Engine & cabin air filters',c:'Filters & engine',i:'filter',shop:'Amazon order (DIY)',cost:41.25,src:'Amazon order sync',inv:'AMZ-114-8923410',n:'Replaced both filters in about 10 minutes, no tools needed. Old cabin filter had heavy pollen buildup.',p:[['Bosch 6086C HEPA cabin air filter',21.45],['Wix 49012 engine air filter',19.80]]},
  {id:'r7',s:'Oil change',d:'2026-01-20',mi:48100,t:'Oil & filter change',c:'Oil & fluids',i:'oil',kind:'oil',shop:'Valvoline Instant Oil Change',cost:79.95,src:'Paper receipt scanned',inv:'INV-840277',n:'Routine oil change.',p:[['0W-20 full synthetic oil (5 qt)',62.99],['Spin-on oil filter, part SO-144',12.50],['Shop supplies',4.46]]},
  {id:'r8',s:'Rear brakes',d:'2025-11-04',mi:44900,t:'Rear brake pads & rotors',c:'Tires & brakes',i:'brake',kind:'brake',shop:'Miller & Sons Garage',cost:415.80,src:'Email PDF invoice',inv:'MS-2025-1104',n:'Replaced worn rear pads with ceramic pads and installed new coated rotors. Lubricated caliper slide pins.',p:[['Akebono ceramic rear pad set',88.00],['Rear brake rotors (x2)',152.80],['Brake labor (1.5 hrs)',175.00]]},
- {id:'r9',s:'Winter tires',d:'2025-10-02',mi:44200,t:'Winter tire swap',c:'Tires & brakes',i:'tire',shop:'Town Fair Tire',cost:60.00,src:'Paper invoice photo',inv:'TFT-51877',n:'Mounted winter tires; summer set stored at the shop.',p:[['Seasonal tire changeover',60.00]]},
+ {id:'r9',s:'Winter tires',d:'2025-10-02',mi:44200,t:'Winter tire swap',c:'Tires & brakes',i:'tire',kind:'tire',shop:'Town Fair Tire',cost:60.00,src:'Paper invoice photo',inv:'TFT-51877',n:'Mounted winter tires; summer set stored at the shop.',p:[['Seasonal tire changeover',60.00]]},
  {id:'r10',s:'CVT fluid',d:'2025-07-19',mi:40250,t:'CVT transmission fluid service',c:'Oil & fluids',i:'gear',shop:'Apex Subaru Service Center',cost:285.00,src:'Dealership record',inv:'SUB-99312',n:'Preventive 40k-mile CVT fluid drain and fill. Differential fluids inspected and clean.',p:[['Subaru CVTF-II fluid (6 qt)',138.00],['Drain plug gasket',4.50],['Fluid exchange labor',142.50]]},
  {id:'r11',s:'Wipers',d:'2025-04-02',mi:36800,t:'Wiper blades, front & rear',c:'Inspections & other',i:'wiper',shop:'RockAuto (DIY)',cost:48.90,src:'Email receipt imported',inv:'RA-77310',n:'Installed new blades to fix streaking: 26 in driver, 18 in passenger, 14 in rear.',p:[['Bosch ICON wiper blades (2)',39.90],['Trico rear blade',9.00]]},
  {id:'r12',s:'Spark plugs',d:'2024-10-28',mi:31400,t:'Spark plugs & throttle body cleaning',c:'Filters & engine',i:'spark',shop:'Miller & Sons Garage',cost:340.00,src:'Paper receipt scanned',inv:'MS-2024-0982',n:'Four iridium spark plugs installed; throttle body cleaned to smooth a rough cold idle.',p:[['NGK iridium spark plugs (4)',96.00],['Throttle body cleaner and gasket',24.00],['Tune-up labor (2 hrs)',220.00]]},
@@ -226,7 +233,7 @@ const mo = s => fd(s, {month:'short', year:'numeric'});
 const mi = n => n.toLocaleString('en-US') + ' mi';
 const money = n => '$' + n.toFixed(2);
 const byNew = (a,b) => b.d.localeCompare(a.d);
-let cat = 'All', q = '', terms = [];
+let cat = 'All', q = '', terms = [], taIdx = -1, taItems = [];
 
 // Glance cards: the four most-checked services
 $('glance').innerHTML = GLANCE.map(([label, kind]) => {
@@ -269,8 +276,79 @@ function renderCats() {
     `<button class="chip" data-cat="${id}" aria-pressed="${id === cat}">${ico(icon)}${id === 'All' ? 'All records' : id}</button>`).join('');
 }
 
-const expand = w => SYN[w] || [w];
+const expand = w => {
+  if (SYN[w]) return SYN[w];
+  const synHits = Object.entries(SYN).filter(([k]) => k.startsWith(w)).flatMap(([,v]) => v);
+  return [w, ...synHits];
+};
 const hay = r => [r.t, r.s, r.shop, r.src, r.inv, r.d, fd(r.d), fd(r.d,{month:'long',year:'numeric'}), r.mi, r.mi.toLocaleString('en-US'), ...r.p.map(x => x[0])].join(' ').toLowerCase();
+const matchesWord = (text, w) => expand(w).some(t => text.includes(t));
+
+// Build typeahead vocabulary from services, shops, parts, and synonym keys
+const VOCAB = [...new Set([
+  ...Object.keys(SYN),
+  ...R.flatMap(r => [r.s, r.shop, r.c, ...r.p.map(x => x[0])])
+])];
+
+function getSuggestions(raw) {
+  const parts = raw.split(/\s+/);
+  const active = (parts[parts.length - 1] || '').toLowerCase();
+  if (!active || active.length < 1) return [];
+  const prefix = parts.slice(0, -1).join(' ');
+  const termHits = VOCAB
+    .filter(item => item.toLowerCase().split(/[\s/&()-]+/).some(tok => tok.startsWith(active)))
+    .slice(0, 4)
+    .map(item => ({
+      kind: 'term',
+      label: prefix ? `${prefix} ${item}` : item,
+      sub: 'Filter by term'
+    }));
+  const recHits = R
+    .filter(r => hay(r).split(/[^a-z0-9]+/).some(tok => tok.startsWith(active)))
+    .slice(0, 3)
+    .map(r => ({
+      kind: 'record',
+      id: r.id,
+      label: r.t,
+      sub: `${r.shop} · ${mo(r.d)}`
+    }));
+  return [...termHits, ...recHits];
+}
+
+function renderTypeahead(raw) {
+  taItems = getSuggestions(raw);
+  taIdx = -1;
+  if (!raw.trim() || !taItems.length) {
+    $('ta').classList.remove('open');
+    $('ta').innerHTML = '';
+    $('q').setAttribute('aria-expanded', 'false');
+    return;
+  }
+  $('ta').innerHTML = taItems.map((it, i) =>
+    `<button type="button" role="option" id="ta-opt-${i}" aria-selected="false" data-ta-idx="${i}">
+      <span class="ta-main">${esc(it.label)}</span>
+      <span class="ta-sub">${esc(it.sub)}</span>
+    </button>`).join('');
+  $('ta').classList.add('open');
+  $('q').setAttribute('aria-expanded', 'true');
+}
+
+function applySuggestion(idx) {
+  const it = taItems[idx];
+  if (!it) return;
+  $('ta').classList.remove('open');
+  $('q').setAttribute('aria-expanded', 'false');
+  if (it.kind === 'record') {
+    openRec(it.id);
+    return;
+  }
+  $('q').value = it.label + ' ';
+  q = it.label.trim();
+  $('sbox').classList.toggle('has', !!$('q').value);
+  $('q').focus();
+  render();
+}
+
 function hl(text) {
   const s = esc(text);
   if (!terms.length) return s;
@@ -281,7 +359,7 @@ function hl(text) {
 function render() {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   terms = [...new Set(words.flatMap(expand))];
-  const rows = R.filter(r => (cat === 'All' || r.c === cat) && words.every(w => expand(w).some(t => hay(r).includes(t))));
+  const rows = R.filter(r => (cat === 'All' || r.c === cat) && words.every(w => matchesWord(hay(r), w)));
   const s = $('sort').value;
   rows.sort(s === 'old' ? (a,b) => a.d.localeCompare(b.d) : s === 'cost' ? (a,b) => b.cost - a.cost : s === 'cost-low' ? (a,b) => a.cost - b.cost : byNew);
   $('count').textContent = rows.length === R.length ? `Showing all ${R.length} records` : `Showing ${rows.length} of ${R.length} records`;
@@ -314,14 +392,42 @@ function openRec(id) {
   $('dlg').showModal();
 }
 
-const clearQ = () => { $('q').value = q = ''; $('sbox').classList.remove('has'); };
+const clearQ = () => { $('q').value = q = ''; $('sbox').classList.remove('has'); $('ta').classList.remove('open'); $('q').setAttribute('aria-expanded', 'false'); };
 document.addEventListener('click', e => {
+  if (!e.target.closest('#sbox')) { $('ta').classList.remove('open'); $('q').setAttribute('aria-expanded', 'false'); }
+  const taBtn = e.target.closest('[data-ta-idx]'); if (taBtn) return applySuggestion(Number(taBtn.dataset.taIdx));
   const o = e.target.closest('[data-open]'); if (o) return openRec(o.dataset.open);
   const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; renderCats(); render(); return; }
   const j = e.target.closest('[data-cat-jump]');
   if (j) { $('dlg').close(); cat = j.dataset.catJump; clearQ(); renderCats(); render(); $('h-rec').scrollIntoView({behavior:'smooth'}); }
 });
-$('q').addEventListener('input', e => { q = e.target.value.trim(); $('sbox').classList.toggle('has', !!e.target.value); render(); });
+$('q').addEventListener('input', e => {
+  q = e.target.value.trim();
+  $('sbox').classList.toggle('has', !!e.target.value);
+  renderTypeahead(e.target.value);
+  render();
+});
+$('q').addEventListener('keydown', e => {
+  if (!$('ta').classList.contains('open') || !taItems.length) return;
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    taIdx = (taIdx + 1) % taItems.length;
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    taIdx = (taIdx - 1 + taItems.length) % taItems.length;
+  } else if (e.key === 'Enter' && taIdx >= 0) {
+    e.preventDefault();
+    applySuggestion(taIdx);
+    return;
+  } else if (e.key === 'Escape') {
+    $('ta').classList.remove('open');
+    $('q').setAttribute('aria-expanded', 'false');
+    return;
+  } else {
+    return;
+  }
+  [...$('ta').querySelectorAll('[role="option"]')].forEach((el, i) => el.setAttribute('aria-selected', String(i === taIdx)));
+});
 $('clr').addEventListener('click', () => { clearQ(); $('q').focus(); render(); });
 const resetAll = () => { cat = 'All'; clearQ(); renderCats(); render(); };
 $('reset').addEventListener('click', resetAll);
